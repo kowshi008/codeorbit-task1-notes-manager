@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Notes Manager - a Bootstrap dashboard for the CodeOrbit Notes REST API" />
+  <title>Notes Manager | CodeOrbit</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="css/style.css" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- Inline SVG icons (no icon-font dependency) -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10.01-3-3"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/></symbol>
+  </svg>
+
+  <!-- Navigation -->
+  <nav class="navbar app-nav sticky-top">
+    <div class="container-xl app-nav-inner">
+      <a class="navbar-brand d-flex align-items-center gap-2 m-0" href="./" aria-label="Notes Manager home">
+        <span class="brand-mark"><svg class="icon"><use href="#i-note"/></svg></span>
+        <span class="brand-text">Notes<span>Manager</span></span>
+      </a>
+
+      <form class="search-box" role="search" id="searchForm" autocomplete="off">
+        <svg class="icon search-icon"><use href="#i-search"/></svg>
+        <input id="search" class="form-control" type="search" placeholder="Search notes by title or content   ( / )" aria-label="Search notes" />
+        <button type="button" class="btn-clear d-none" id="clearSearch" aria-label="Clear search"><svg class="icon"><use href="#i-x"/></svg></button>
+      </form>
+
+      <div class="nav-actions">
+        <span class="status-pill is-connecting" id="status" role="status"><span class="dot"></span><span id="statusText">Connecting</span></span>
+        <button class="btn btn-primary btn-new" id="btnNew" type="button">
+          <svg class="icon"><use href="#i-plus"/></svg><span class="d-none d-sm-inline">New note</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Dashboard -->
+  <main class="container-xl py-4 py-md-5">
+    <header class="page-head">
+      <div>
+        <h1 class="page-title">My notes</h1>
+        <p class="page-sub mb-0" id="countText" aria-live="polite">Loading your notes...</p>
+      </div>
+      <div class="page-tools">
+        <label class="visually-hidden" for="sort">Sort notes</label>
+        <select id="sort" class="form-select form-select-sm">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="title">Title A - Z</option>
+        </select>
+        <button class="btn btn-outline-soft btn-sm" id="btnRefresh" type="button" title="Reload notes from the server">
+          <svg class="icon"><use href="#i-refresh"/></svg><span class="d-none d-sm-inline">Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Loading skeleton -->
+    <section id="viewLoading" class="row g-4" aria-busy="true" aria-label="Loading notes"></section>
+
+    <!-- Connection / server error -->
+    <section id="viewError" class="state-card d-none" role="alert">
+      <div class="state-icon is-danger"><svg class="icon"><use href="#i-plug"/></svg></div>
+      <h2 class="state-title">Can't reach the Notes API</h2>
+      <p class="state-text" id="errorText">The server did not respond.</p>
+      <p class="state-hint">Start the backend with <code>npm start</code> inside the <code>backend</code> folder, then try again.</p>
+      <button class="btn btn-primary" id="btnRetry" type="button"><svg class="icon"><use href="#i-refresh"/></svg>Try again</button>
+    </section>
+
+    <!-- Empty: no notes at all -->
+    <section id="viewEmpty" class="state-card d-none">
+      <div class="state-icon"><svg class="icon"><use href="#i-note"/></svg></div>
+      <h2 class="state-title">No notes yet</h2>
+      <p class="state-text">Capture your first idea. Notes are saved through your REST API.</p>
+      <button class="btn btn-primary" id="btnEmptyNew" type="button"><svg class="icon"><use href="#i-plus"/></svg>Create your first note</button>
+    </section>
+
+    <!-- Empty: search has no matches -->
+    <section id="viewNoResults" class="state-card d-none">
+      <div class="state-icon is-blue"><svg class="icon"><use href="#i-search"/></svg></div>
+      <h2 class="state-title">No matching notes</h2>
+      <p class="state-text" id="noResultsText">Try a different keyword.</p>
+      <button class="btn btn-outline-soft" id="btnClearSearch" type="button">Clear search</button>
+    </section>
+
+    <!-- Notes grid -->
+    <section id="viewNotes" class="row g-4 d-none" aria-label="Notes"></section>
+
+    <p class="app-footer" id="footer">CodeOrbit Tech &middot; Backend Development Internship</p>
+  </main>
+
+  <!-- Create / Edit modal -->
+  <div class="modal fade" id="noteModal" tabindex="-1" aria-labelledby="noteModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <form class="modal-content" id="noteForm" novalidate>
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="noteModalTitle">New note</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-danger d-none" id="formAlert" role="alert"></div>
+
+          <div class="mb-3">
+            <div class="d-flex justify-content-between">
+              <label for="noteTitle" class="form-label">Title</label>
+              <small class="counter" id="titleCount">0 / 100</small>
+            </div>
+            <input type="text" class="form-control" id="noteTitle" placeholder="e.g. Finish internship tasks" autocomplete="off" required />
+            <div class="invalid-feedback" id="titleFeedback">Title is required.</div>
+          </div>
+
+          <div class="mb-1">
+            <div class="d-flex justify-content-between">
+              <label for="noteContent" class="form-label">Content</label>
+              <small class="counter" id="contentCount">0 / 2000</small>
+            </div>
+            <textarea class="form-control" id="noteContent" rows="7" placeholder="Write your note..." required></textarea>
+            <div class="invalid-feedback" id="contentFeedback">Content is required.</div>
+          </div>
+          <small class="text-secondary">Tip: press Ctrl + Enter to save.</small>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-soft" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSave">
+            <span class="spinner-border spinner-border-sm d-none me-2" id="saveSpinner" aria-hidden="true"></span>
+            <span id="saveLabel">Create note</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete confirmation modal -->
+  <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-body text-center p-4">
+          <div class="state-icon is-danger mx-auto mb-3"><svg class="icon"><use href="#i-trash"/></svg></div>
+          <h2 class="fs-5 mb-2" id="deleteModalTitle">Delete this note?</h2>
+          <p class="text-secondary mb-0">&ldquo;<span id="deleteName" class="fw-semibold text-body"></span>&rdquo; will be permanently removed. This cannot be undone.</p>
+        </div>
+        <div class="modal-footer justify-content-center border-0 pt-0 pb-4 gap-2">
+          <button type="button" class="btn btn-outline-soft" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="btnConfirmDelete">
+            <span class="spinner-border spinner-border-sm d-none me-2" id="deleteSpinner" aria-hidden="true"></span>Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toasts" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "task1-simple-rest-api",
+  "version": "1.0.0",
+  "description": "Simple REST API for notes using Express and an in-memory array",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "express": "^4.19.2" }
+}
